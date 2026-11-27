@@ -85,12 +85,12 @@ The platform follows a microservices architecture with a strict separation betwe
 
 ```mermaid
 flowchart TD
-    subgraph Client Layer
+    subgraph client["Client Layer"]
         User((User Browser))
         UI[Next.js Frontend]
     end
 
-    subgraph Control Plane [Control Plane - Trusted Network]
+    subgraph control["Control Plane - Trusted Network"]
         API[FastAPI Core Backend]
         AI[FastAPI AI Microservice]
         DB[(PostgreSQL)]
@@ -98,7 +98,7 @@ flowchart TD
         LLM[External LLM API]
     end
 
-    subgraph Sandbox Plane [Kubernetes Cluster - Untrusted Network]
+    subgraph sandbox["Sandbox Plane - Kubernetes Cluster - Untrusted Network"]
         direction TB
         Lab1[Lab Pod: SQLi-1]
         Lab2[Lab Pod: XSS-1]
@@ -111,12 +111,12 @@ flowchart TD
 
     API -->|Read/Write| DB
     API -->|Queue / Rate Limit| Redis
-    API -->|K8s API| Sandbox Plane
+    API -->|K8s API| sandbox
 
     AI -->|Prompt + Context| LLM
     AI -->|Fetch Metadata| DB
 
-    Sandbox Plane -.-x|Zero-Trust NetworkPolicy| Control Plane
+    sandbox -.->|Zero-Trust NetworkPolicy| control
 ```
 
 **Data Flow Description:**
