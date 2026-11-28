@@ -1,0 +1,50 @@
+version: '3.8'
+
+services:
+  db:
+    image: postgres:15-alpine
+    environment:
+      - POSTGRES_USER=securlab_admin
+      - POSTGRES_PASSWORD=securlab_password
+      - POSTGRES_DB=securlab_db
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+
+  api:
+    build:
+      context: ./apps/api
+    ports:
+      - "8000:8000"
+    volumes:
+      - ./apps/api:/app
+    environment:
+      - DATABASE_URL=postgresql://securlab_admin:securlab_password@db:5432/securlab_db
+    depends_on:
+      - db
+
+  ai-assistant:
+    build:
+      context: ./apps/ai-assistant
+    ports:
+      - "8001:8000"
+    volumes:
+      - ./apps/ai-assistant:/app
+    environment:
+      - LLM_API_KEY=${LLM_API_KEY}
+
+  web:
+    build:
+      context: ./apps/web
+      dockerfile: Dockerfile.dev
+    ports:
+      - "3000:3000"
+    volumes:
+      - ./apps/web:/app
+      - /app/node_modules
+    depends_on:
+      - api
+
+volumes:
+  postgres_data:
