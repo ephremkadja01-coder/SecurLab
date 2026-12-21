@@ -123,7 +123,7 @@ flowchart TD
 
 1. The user interacts with the Next.js frontend, which communicates with the FastAPI backend via REST API using JWT tokens.
 2. The backend handles authentication, user profiles, flag validation, score calculation, and orchestration of lab instances.
-3. For AI hints, the frontend communicates directly with the AI microservice, which adds a strict system prompt and queries an external LLM provider.
+3. For AI hints, the authenticated backend calls the AI microservice, which adds a strict system prompt and queries an external LLM provider. The browser must not call the AI service directly.
 4. The backend communicates with the Kubernetes API to create, isolate, and destroy lab pods. Each lab runs in its own namespace with strict NetworkPolicy rules.
 5. PostgreSQL stores persistent data (users, scores, lab metadata). Redis handles caching, rate-limiting, and queues.
 6. The sandbox plane is completely isolated from the control plane. Lab pods cannot reach the database, the API, or the internet.
@@ -257,7 +257,7 @@ Example flag submission request:
 curl -X POST http://127.0.0.1:8000/api/v1/flags/submit \
   -H "Content-Type: application/json" \
   -H "Authorization: Bearer <JWT_TOKEN>" \
-  -d '{"lab_id": "sqli-1", "flag": "SECURLAB{...}"}'
+  -d '{"instance_id": "<LAB_INSTANCE_UUID>", "flag": "SECURLAB{...}"}'
 ```
 
 ---
@@ -294,6 +294,9 @@ docker-compose -f docker-compose.dev.yml up --build -d
 - Frontend: `http://localhost:3000`
 - Backend API: `http://localhost:8000/docs`
 - AI Microservice: `http://localhost:8001/docs`
+
+The AI microservice contract, configuration, and security boundaries are documented in [apps/ai-assistant/README.md](apps/ai-assistant/README.md).
+It also provides `POST /v1/recommendations` for explainable, adaptive next-lab suggestions using the catalog and learner progress supplied by the authenticated backend.
 
 ### 4. Development workflow
 

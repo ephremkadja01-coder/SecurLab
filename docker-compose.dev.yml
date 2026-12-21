@@ -8,7 +8,12 @@ services:
       - POSTGRES_PASSWORD=securlab_password
       - POSTGRES_DB=securlab_db
     ports:
-      - "5432:5432"
+      - "127.0.0.1:5432:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U securlab_admin -d securlab_db"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
     volumes:
       - postgres_data:/var/lib/postgresql/data
 
@@ -16,23 +21,52 @@ services:
     build:
       context: ./apps/api
     ports:
-      - "8000:8000"
+      - "127.0.0.1:8000:8000"
     volumes:
       - ./apps/api:/app
     environment:
-      - DATABASE_URL=postgresql://securlab_admin:securlab_password@db:5432/securlab_db
+      - DATABASE_URL=postgresql+asyncpg://securlab_admin:securlab_password@db:5432/securlab_db
+      - APP_ENV=${APP_ENV:-development}
+      - JWT_SECRET_KEY=${JWT_SECRET_KEY:-local-development-jwt-secret-change-this-value}
+      - FLAG_SECRET_KEY=${FLAG_SECRET_KEY:-local-development-flag-secret-change-this-value}
+      - AI_SERVICE_URL=http://ai-assistant:8000
+      - AI_SERVICE_TOKEN=${AI_SERVICE_TOKEN:-local-development-token}
+      - RATE_LIMIT_PER_MINUTE=${RATE_LIMIT_PER_MINUTE:-60}
+      - LAB_ORCHESTRATOR=${LAB_ORCHESTRATOR:-disabled}
+      - LAB_BASE_URL=${LAB_BASE_URL:-http://localhost:9000}
+      - REDIS_URL=redis://redis:6379/0
+      - LAB_DOMAIN=${LAB_DOMAIN:-labs.securlab.local}
+      - INGRESS_NAMESPACE=${INGRESS_NAMESPACE:-ingress-nginx}
+      - LAB_TLS_CLUSTER_ISSUER=${LAB_TLS_CLUSTER_ISSUER:-letsencrypt-prod}
+      - EMAIL_VERIFICATION_REQUIRED=${EMAIL_VERIFICATION_REQUIRED:-false}
+      - SMTP_HOST=${SMTP_HOST:-}
+      - SMTP_PORT=${SMTP_PORT:-587}
+      - SMTP_USERNAME=${SMTP_USERNAME:-}
+      - SMTP_PASSWORD=${SMTP_PASSWORD:-}
+      - SMTP_FROM_EMAIL=${SMTP_FROM_EMAIL:-}
+      - PUBLIC_API_URL=${PUBLIC_API_URL:-http://localhost:8000}
     depends_on:
-      - db
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_started
+      ai-assistant:
+        condition: service_started
 
   ai-assistant:
     build:
       context: ./apps/ai-assistant
     ports:
-      - "8001:8000"
+      - "127.0.0.1:8001:8000"
     volumes:
       - ./apps/ai-assistant:/app
     environment:
       - LLM_API_KEY=${LLM_API_KEY}
+      - LLM_BASE_URL=${LLM_BASE_URL:-https://api.openai.com/v1}
+      - LLM_MODEL=${LLM_MODEL:-gpt-4o-mini}
+      - LLM_TIMEOUT_SECONDS=${LLM_TIMEOUT_SECONDS:-20}
+      - AI_FREE_DAILY_QUOTA=${AI_FREE_DAILY_QUOTA:-20}
+      - AI_SERVICE_TOKEN=${AI_SERVICE_TOKEN:-local-development-token}
 
   web:
     build:
@@ -45,6 +79,12 @@ services:
       - /app/node_modules
     depends_on:
       - api
+
+  redis:
+    image: redis:7-alpine
+    command: ["redis-server", "--save", "", "--appendonly", "no"]
+    ports:
+      - "127.0.0.1:6379:6379"
 
 volumes:
   postgres_data:
