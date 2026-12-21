@@ -5,7 +5,7 @@ from datetime import datetime, timedelta, timezone
 
 from fastapi import Depends, HTTPException, status
 from fastapi.security import OAuth2PasswordBearer
-from jose import JWTError, jwt
+import jwt
 from passlib.context import CryptContext
 from sqlalchemy.orm import Session
 
@@ -14,10 +14,13 @@ from models import User
 
 
 JWT_SECRET_KEY = os.getenv("JWT_SECRET_KEY")
-if not JWT_SECRET_KEY:
-    raise RuntimeError("JWT_SECRET_KEY must be set to a strong random value before starting the API")
+if (not JWT_SECRET_KEY or len(JWT_SECRET_KEY) < 32
+        or JWT_SECRET_KEY.strip().lower() in {"replace-with-at-least-32-random-characters", "changeme"}):
+    raise RuntimeError("JWT_SECRET_KEY must contain at least 32 characters")
 
 JWT_ALGORITHM = os.getenv("JWT_ALGORITHM", "HS256")
+if JWT_ALGORITHM not in {"HS256", "HS384", "HS512"}:
+    raise RuntimeError("JWT_ALGORITHM must be HS256, HS384 or HS512")
 ACCESS_TOKEN_EXPIRE_MINUTES = int(os.getenv("ACCESS_TOKEN_EXPIRE_MINUTES", "30"))
 pwd_context = CryptContext(schemes=["bcrypt"], deprecated="auto")
 oauth2_scheme = OAuth2PasswordBearer(tokenUrl="/api/v1/auth/login")
@@ -50,7 +53,7 @@ def get_current_user(
         payload = jwt.decode(token, JWT_SECRET_KEY, algorithms=[JWT_ALGORITHM])
         subject = payload.get("sub")
         user_id = int(subject)
-    except (JWTError, TypeError, ValueError):
+    except (jwt.PyJWTError, TypeError, ValueError):
         raise unauthorized
 
     user = db.get(User, user_id)
