@@ -8,3 +8,4 @@ data:
   AI_SERVICE_URL: http://securlab-ai:8000
   LLM_MODEL_NAME: gpt-4o-mini
   AI_DAILY_QUOTA: "20"
+  PLATFORM_SECTOR: gestion de stocks multi-secteurs

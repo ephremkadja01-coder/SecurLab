@@ -12,7 +12,12 @@ d’image avant application.
 Construire/publier les images de l’API et de l’assistant avec les versions retenues, puis créer le
 namespace et le Secret depuis le gestionnaire de secrets de l’environnement. Le Secret doit contenir
 `DATABASE_URL`, `JWT_SECRET_KEY`, `AI_SERVICE_TOKEN`, `LLM_API_KEY` et `REDIS_URL`. La même valeur
-`AI_SERVICE_TOKEN` doit être montée dans les deux services.
+`AI_SERVICE_TOKEN` doit être montée dans les deux services. Configure `PLATFORM_SECTOR` dans la
+ConfigMap pour configurer le service IA de gestion de stocks multi-secteurs.
+
+Le portail React est exposé sur `app.securlab.example`, l’API reste exposée sur
+`api.securlab.example`. Le navigateur utilise le proxy same-origin du portail pour joindre l’API.
+Le certificat TLS doit couvrir les deux noms DNS.
 
 Exécuter les migrations avant les Deployments :
 
