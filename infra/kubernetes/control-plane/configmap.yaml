@@ -1,0 +1,10 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: securlab-control-config
+  namespace: securlab-control
+data:
+  APP_ENV: production
+  AI_SERVICE_URL: http://securlab-ai:8000
+  LLM_MODEL_NAME: gpt-4o-mini
+  AI_DAILY_QUOTA: "20"

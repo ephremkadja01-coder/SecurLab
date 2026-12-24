@@ -8,7 +8,7 @@
 [![TypeScript](https://img.shields.io/badge/Language-TypeScript-3178C6?logo=typescript&logoColor=white)](https://www.typescriptlang.org/)
 [![TailwindCSS](https://img.shields.io/badge/Styling-TailwindCSS-06B6D4?logo=tailwindcss&logoColor=white)](https://tailwindcss.com/)
 [![FastAPI](https://img.shields.io/badge/Backend-FastAPI-005571?logo=fastapi&logoColor=white)](https://fastapi.tiangolo.com/)
-[![Python](https://img.shields.io/badge/Language-Python%203.10+-3776AB?logo=python&logoColor=white)](https://www.python.org/)
+[![Python](https://img.shields.io/badge/Language-Python%203.12+-3776AB?logo=python&logoColor=white)](https://www.python.org/)
 [![PostgreSQL](https://img.shields.io/badge/Database-PostgreSQL-4169E1?logo=postgresql&logoColor=white)](https://www.postgresql.org/)
 [![Redis](https://img.shields.io/badge/Cache-Redis-DC382D?logo=redis&logoColor=white)](https://redis.io/)
 [![Kubernetes](https://img.shields.io/badge/Orchestration-Kubernetes-326CE5?logo=kubernetes&logoColor=white)](https://kubernetes.io/)
@@ -107,7 +107,7 @@ flowchart TD
 
     User -->|HTTPS| UI
     UI -->|REST / JWT| API
-    UI -->|Chat| AI
+    API -->|Internal token| AI
 
     API -->|Read/Write| DB
     API -->|Queue / Rate Limit| Redis
@@ -134,14 +134,14 @@ flowchart TD
 
 | Layer | Technology | Purpose |
 | :--- | :--- | :--- |
-| Frontend | Next.js 14 (App Router), React, TypeScript, TailwindCSS | User interface, dashboard, scoreboard, lab pages |
-| Backend API | Python 3.10+, FastAPI, SQLAlchemy, Pydantic | Authentication, scoring, lab orchestration, REST API |
+| Frontend | Planned: Next.js 14, React, TypeScript, TailwindCSS | User interface, dashboard, scoreboard, lab pages |
+| Backend API | Python 3.12+, FastAPI, SQLAlchemy, Pydantic | Authentication, REST API, AI proxy |
 | AI Microservice | Python, FastAPI, OpenAI/Mistral API | Socratic hints, conversational guidance |
 | Database | PostgreSQL 15 | Relational data: users, labs, submissions, scores |
 | Cache / Queue | Redis | Caching, rate-limiting, asynchronous job queues |
-| Orchestration | Kubernetes (K3s, EKS, GKE) | Isolated lab pods, namespaces, NetworkPolicy, CronJobs |
+| Orchestration | Kubernetes manifests for the control plane | API and AI deployment; lab lifecycle is planned |
 | Containerization | Docker, Docker Compose | Local development, image building |
-| Infrastructure as Code | Terraform, Helm | Cloud provisioning, Kubernetes manifests |
+| Infrastructure as Code | Kubernetes manifests (control plane only) | API and AI service deployment configuration |
 | CI/CD | GitHub Actions | Automated testing, building, and deployment |
 | Perimeter Protection | Cloudflare (WAF, CDN) | DDoS protection, traffic filtering |
 | Monitoring | Prometheus, Grafana | Cluster and application monitoring |
@@ -156,8 +156,8 @@ The repository is organized as a monorepo to facilitate code sharing, consistent
 securlab/
 │
 ├── apps/                      # Main applications
-│   ├── web/                   # Next.js frontend (TypeScript, TailwindCSS)
-│   ├── api/                   # FastAPI backend (auth, scoring, orchestrator)
+│   ├── web/                   # Planned frontend (not implemented yet)
+│   ├── api/                   # FastAPI backend (auth, database, AI proxy)
 │   └── ai-assistant/          # FastAPI AI microservice (LLM proxy)
 │
 ├── packages/                  # Shared code
@@ -165,8 +165,8 @@ securlab/
 │   └── types/                 # Shared TypeScript types (User, Challenge, Flag)
 │
 ├── infra/                     # Infrastructure as Code
-│   ├── terraform/             # Cloud provisioning (AWS/GCP)
-│   ├── kubernetes/            # Helm charts for orchestrator and labs
+│   ├── terraform/             # Planned cloud provisioning
+│   ├── kubernetes/            # Control-plane manifests; lab orchestration not implemented
 │   └── docker/                # Base Dockerfiles for microservices
 │
 ├── labs/                      # Vulnerable applications (Targets)
@@ -199,11 +199,11 @@ securlab/
 1. **Request:** The user clicks "Start Lab" on the Next.js frontend. The frontend sends a `POST /api/v1/labs/{lab_id}/start` request to the FastAPI backend.
 2. **Orchestration:** The backend verifies the user's quotas (e.g., one active lab for the free tier). It then sends a command to the Kubernetes API to create a new Pod in an isolated namespace.
 3. **Flag Generation:** The backend generates a random flag (e.g., `SECURLAB{a8f9...}`), injects it into the lab's database, and returns the unique URL (e.g., `https://lab-user123.securlab.com`) to the frontend.
-4. **Exploitation:** The user attacks the application. If stuck, they query the AI mentor via `POST /api/v1/ai/hint`. The AI responds with a theoretical hint, not the answer.
+4. **Exploitation:** The user attacks the application. If stuck, they query the authenticated core API at `POST /api/v1/ai/hint`. The AI responds with a theoretical hint, not the answer.
 5. **Validation:** The user finds the flag and submits it via `POST /api/v1/flags/submit`.
 6. **Destruction:** Upon validation, the backend updates the user's score in PostgreSQL and immediately sends a command to Kubernetes to destroy the Pod, freeing up resources.
 
-A CronJob in Kubernetes also destroys inactive containers after 30 minutes to prevent resource leaks.
+The lab lifecycle and inactive-container cleanup are planned; they are not implemented in this repository yet.
 
 ---
 
@@ -268,7 +268,7 @@ curl -X POST http://127.0.0.1:8000/api/v1/flags/submit \
 
 - Docker and Docker Compose
 - Node.js 20 or newer
-- Python 3.10 or newer
+- Python 3.12 or newer
 - A Kubernetes cluster (optional for local testing; Minikube or K3s recommended)
 
 ### 1. Clone the repository
@@ -288,12 +288,15 @@ cp .env.example .env
 ### 3. Start the local stack
 
 ```bash
-docker-compose -f docker-compose.dev.yml up --build -d
+docker compose -f docker-compose.dev.yml up --build -d
 ```
 
-- Frontend: `http://localhost:3000`
 - Backend API: `http://localhost:8000/docs`
-- AI Microservice: `http://localhost:8001/docs`
+- AI Microservice: interne au réseau Compose, probe `http://ai-assistant:8000/readyz`
+
+Le frontend n’est pas encore implémenté dans `apps/web`; le Compose de développement démarre les
+services API, IA, PostgreSQL, Redis et la migration Alembic. Configure `LLM_API_KEY` pour activer les
+indices IA.
 
 The AI microservice contract, configuration, and security boundaries are documented in [apps/ai-assistant/README.md](apps/ai-assistant/README.md).
 It also provides `POST /v1/recommendations` for explainable, adaptive next-lab suggestions using the catalog and learner progress supplied by the authenticated backend.
@@ -332,17 +335,11 @@ uvicorn main:app --reload --port 8001
 
 ## Production Deployment
 
-For production, SecurLab uses a Kubernetes cluster and Terraform.
-
-1. **Provision the infrastructure:** Navigate to `infra/terraform/` and run `terraform apply`.
-2. **Deploy the control plane:** Use Helm to deploy the API and AI microservices.
-
-```bash
-helm install securlab-api ./infra/kubernetes/api
-helm install securlab-ai ./infra/kubernetes/ai
-```
-
-3. **CI/CD:** Push to the `main` branch. GitHub Actions will automatically run tests, build the Docker images, and deploy to the cluster.
+The Kubernetes control-plane manifests and their prerequisites are documented in
+[infra/kubernetes/control-plane/README.md](infra/kubernetes/control-plane/README.md). They expect
+managed PostgreSQL and Redis endpoints, published API/AI images, a secret named `securlab-runtime`,
+ingress-nginx, and a TLS certificate. The repository does not yet contain Terraform modules or an
+automated production deployment workflow.
 
 ---
 

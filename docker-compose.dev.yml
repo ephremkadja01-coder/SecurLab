@@ -1,12 +1,10 @@
-version: '3.8'
-
 services:
   db:
     image: postgres:15-alpine
     environment:
-      - POSTGRES_USER=securlab_admin
-      - POSTGRES_PASSWORD=securlab_password
-      - POSTGRES_DB=securlab_db
+      POSTGRES_USER: ${POSTGRES_USER:-securlab_admin}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
+      POSTGRES_DB: ${POSTGRES_DB:-securlab_db}
     ports:
       - "127.0.0.1:5432:5432"
     healthcheck:
@@ -17,9 +15,9 @@ services:
     volumes:
       - postgres_data:/var/lib/postgresql/data
 
-  api:
-    build:
-      context: ./apps/api
+  redis:
+    image: redis:7-alpine
+    command: ["redis-server", "--save", "", "--appendonly", "no"]
     ports:
       - "127.0.0.1:8000:8000"
     volumes:
@@ -78,7 +76,13 @@ services:
       - ./apps/web:/app
       - /app/node_modules
     depends_on:
-      - api
+      redis:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/readyz')"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
 
   redis:
     image: redis:7-alpine
