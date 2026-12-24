@@ -45,7 +45,6 @@ services:
     environment:
       DATABASE_URL: postgresql://${POSTGRES_USER:-securlab_admin}:${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}@db:5432/${POSTGRES_DB:-securlab_db}
       JWT_SECRET_KEY: ${JWT_SECRET_KEY:?Set JWT_SECRET_KEY in .env}
-      CORS_ORIGINS: ${CORS_ORIGINS:-http://localhost:3000}
       AI_SERVICE_URL: http://ai-assistant:8000
       AI_SERVICE_TOKEN: ${AI_SERVICE_TOKEN:?Set AI_SERVICE_TOKEN in .env}
     depends_on:
@@ -72,7 +71,6 @@ services:
       LLM_MODEL_NAME: ${LLM_MODEL_NAME:-gpt-4o-mini}
       AI_SERVICE_TOKEN: ${AI_SERVICE_TOKEN:?Set AI_SERVICE_TOKEN in .env}
       AI_DAILY_QUOTA: ${AI_DAILY_QUOTA:-20}
-      PLATFORM_SECTOR: ${PLATFORM_SECTOR:-gestion de stocks multi-secteurs}
       REDIS_URL: redis://redis:6379/0
     depends_on:
       redis:
@@ -82,30 +80,6 @@ services:
       interval: 10s
       timeout: 3s
       retries: 5
-
-  web:
-    build:
-      context: ./apps/web
-      dockerfile: Dockerfile.dev
-    ports:
-      - "127.0.0.1:3000:3000"
-    volumes:
-      - ./apps/web:/app
-      - /app/node_modules
-    environment:
-      VITE_PLATFORM_NAME: ${PLATFORM_NAME:-SecurStock}
-      VITE_PLATFORM_SECTOR: ${PLATFORM_SECTOR:-Tous secteurs}
-      VITE_PLATFORM_TAGLINE: ${PLATFORM_TAGLINE:-La gestion de stock, simplement.}
-      VITE_PLATFORM_ACCENT: ${PLATFORM_ACCENT:-#b4ed6b}
-      VITE_API_PROXY_TARGET: http://api:8000
-    depends_on:
-      api:
-        condition: service_healthy
-    healthcheck:
-      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000').then(r => process.exit(r.ok ? 0 : 1)).catch(() => process.exit(1))"]
-      interval: 10s
-      timeout: 3s
-      retries: 8
 
 volumes:
   postgres_data:

@@ -1,30 +1,30 @@
-# API de gestion de stocks
+# Core API
 
-FastAPI, SQLAlchemy et PostgreSQL. Alembic doit appliquer les migrations avant l’API; le service ne
-crée pas implicitement les tables au démarrage.
+FastAPI avec SQLAlchemy synchrone et PostgreSQL. L’API expose l’inscription, la connexion JWT, le
+profil et un proxy authentifié vers le mentor IA. Le backend ne démarre pas en créant implicitement
+des tables : Compose exécute le service `migrate` avant `api`, et Kubernetes exécute le Job Alembic.
 
-## Routes principales
+## Local
 
-- `POST /api/v1/auth/register`, `POST /api/v1/auth/login`, `GET /api/v1/users/me`
-- `GET/PATCH /api/v1/workspace`
-- `GET /api/v1/dashboard`
-- `GET/POST /api/v1/products`, `PATCH/DELETE /api/v1/products/{id}`
-- `GET /api/v1/movements`, `POST /api/v1/products/{id}/movements`
-- `POST /api/v1/ai/hint` (proxy IA optionnel)
+Copie `.env.example` en `.env`, remplace `JWT_SECRET_KEY` et `AI_SERVICE_TOKEN`, puis ajoute la clé
+LLM si tu veux utiliser les indices.
 
-Les sorties supérieures au stock disponible sont refusées. Le comptage physique enregistre la quantité
-comptée et l’écart calculé. Les mouvements sont append-only; le stock affiché est leur somme. Les
-requêtes sont systématiquement limitées à l’espace lié au JWT. Une clé d’idempotence optionnelle
-évite de créer deux fois une même opération après une reprise réseau.
+```bash
+docker compose -f docker-compose.dev.yml up --build
+```
 
-## Démarrage
+API : `http://localhost:8000/docs`. Le microservice IA n’est pas publié sur un port de l’hôte. Le
+frontend n’est pas encore implémenté et n’est donc pas inclus dans le Compose.
 
-Dans le dépôt, configurer `.env`, puis lancer `docker compose -f docker-compose.dev.yml up --build`.
-La documentation interactive est disponible sur `http://localhost:8000/docs`.
+Pour lancer l’API seule, configure `DATABASE_URL` et un `JWT_SECRET_KEY` d’au moins 32 caractères,
+installe `requirements.txt`, exécute `alembic upgrade head`, puis lance `uvicorn main:app`.
 
-Pour lancer l’API seule, configurer `DATABASE_URL` et un `JWT_SECRET_KEY` fort, installer
-`requirements.txt`, exécuter `alembic upgrade head`, puis lancer `uvicorn main:app`.
+## Configuration de production
 
-En production, fournir `DATABASE_URL`, `JWT_SECRET_KEY` et `AI_SERVICE_TOKEN` depuis un gestionnaire
-de secrets. `CORS_ORIGINS` accepte une liste exacte d’origines séparées par des virgules. La clé LLM
-reste dans le service IA privé.
+Fournis les valeurs via un gestionnaire de secrets : `DATABASE_URL`, `JWT_SECRET_KEY` et
+`AI_SERVICE_TOKEN`. Le Secret Kubernetes `securlab-runtime` du dossier control-plane contient ces
+clés ainsi que `LLM_API_KEY` et `REDIS_URL`. N’utilise jamais les valeurs locales de `.env.example`.
+
+L’API vérifie le JWT Bearer, hache les mots de passe avec bcrypt et transmet les demandes IA au
+service interne avec `AI_SERVICE_TOKEN`. La clé du fournisseur LLM reste exclusivement dans le
+microservice IA.

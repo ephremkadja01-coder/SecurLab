@@ -3,12 +3,10 @@ kind: Ingress
 metadata:
   name: securlab-api
   namespace: securlab-control
-  annotations:
-    nginx.ingress.kubernetes.io/ssl-redirect: "true"
 spec:
   ingressClassName: nginx
   tls:
-    - hosts: [api.securlab.example, app.securlab.example]
+    - hosts: [api.securlab.example]
       secretName: securlab-api-tls
   rules:
     - host: api.securlab.example
@@ -21,13 +19,3 @@ spec:
                 name: securlab-api
                 port:
                   number: 8000
-    - host: app.securlab.example
-      http:
-        paths:
-          - path: /
-            pathType: Prefix
-            backend:
-              service:
-                name: securlab-web
-                port:
-                  number: 8080
