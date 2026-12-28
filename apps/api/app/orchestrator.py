@@ -78,14 +78,14 @@ class KubernetesOrchestrator(LabOrchestrator):
             else:
                 raise HTTPException(status_code=504, detail="Le conteneur du lab n'est pas devenu prêt à temps.")
         except Exception:
-            await asyncio.to_thread(self._delete_resources, namespace, f"securlab.io/instance={instance_id.hex}")
+            await asyncio.to_thread(self._delete_resources, namespace, name)
             raise
         return StartedLab(access_url=f"https://{name}.{settings.lab_domain}")
 
     async def stop(self, instance_id: UUID, user_id: UUID, lab: Lab) -> None:
         namespace = f"user-{user_id.hex[:24]}"
-        selector = f"securlab.io/instance={instance_id.hex}"
-        await asyncio.to_thread(self._delete_resources, namespace, selector)
+        name = f"lab-{instance_id.hex}"
+        await asyncio.to_thread(self._delete_resources, namespace, name)
 
     def _ensure_namespace(self, namespace: str, user_label: str) -> None:
         from kubernetes.client.exceptions import ApiException
@@ -163,13 +163,13 @@ class KubernetesOrchestrator(LabOrchestrator):
         self.networking.create_namespaced_network_policy(namespace, policy)
         self.networking.create_namespaced_ingress(namespace, ingress)
 
-    def _delete_resources(self, namespace: str, selector: str) -> None:
+    def _delete_resources(self, namespace: str, name: str) -> None:
         from kubernetes.client.exceptions import ApiException
         for delete in (
-            lambda: self.networking.delete_collection_namespaced_ingress(namespace, label_selector=selector),
-            lambda: self.networking.delete_collection_namespaced_network_policy(namespace, label_selector=selector),
-            lambda: self.core.delete_collection_namespaced_service(namespace, label_selector=selector),
-            lambda: self.apps.delete_collection_namespaced_deployment(namespace, label_selector=selector),
+            lambda: self.networking.delete_namespaced_ingress(name, namespace),
+            lambda: self.networking.delete_namespaced_network_policy(name, namespace),
+            lambda: self.core.delete_namespaced_service(name, namespace),
+            lambda: self.apps.delete_namespaced_deployment(name, namespace),
         ):
             try:
                 delete()

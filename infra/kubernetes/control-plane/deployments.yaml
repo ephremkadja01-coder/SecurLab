@@ -13,7 +13,8 @@ spec:
       labels:
         app: securlab-api
     spec:
-      automountServiceAccountToken: false
+      serviceAccountName: securlab-api
+      automountServiceAccountToken: true
       securityContext:
         runAsNonRoot: true
         runAsUser: 10001
@@ -41,11 +42,41 @@ spec:
                 secretKeyRef:
                   name: securlab-runtime
                   key: JWT_SECRET_KEY
+            - name: FLAG_SECRET_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: securlab-runtime
+                  key: FLAG_SECRET_KEY
             - name: AI_SERVICE_TOKEN
               valueFrom:
                 secretKeyRef:
                   name: securlab-runtime
                   key: AI_SERVICE_TOKEN
+            - name: REDIS_URL
+              valueFrom:
+                secretKeyRef:
+                  name: securlab-runtime
+                  key: REDIS_URL
+            - name: SMTP_HOST
+              valueFrom:
+                secretKeyRef:
+                  name: securlab-runtime
+                  key: SMTP_HOST
+            - name: SMTP_USERNAME
+              valueFrom:
+                secretKeyRef:
+                  name: securlab-runtime
+                  key: SMTP_USERNAME
+            - name: SMTP_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: securlab-runtime
+                  key: SMTP_PASSWORD
+            - name: SMTP_FROM_EMAIL
+              valueFrom:
+                secretKeyRef:
+                  name: securlab-runtime
+                  key: SMTP_FROM_EMAIL
           readinessProbe:
             httpGet:
               path: /readyz
@@ -53,7 +84,7 @@ spec:
             periodSeconds: 10
           livenessProbe:
             httpGet:
-              path: /health
+              path: /healthz
               port: http
             periodSeconds: 20
           resources:
@@ -125,12 +156,12 @@ spec:
                   key: REDIS_URL
           readinessProbe:
             httpGet:
-              path: /readyz
+              path: /healthz
               port: http
             periodSeconds: 10
           livenessProbe:
             httpGet:
-              path: /health
+              path: /healthz
               port: http
             periodSeconds: 20
           resources:

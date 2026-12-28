@@ -3,6 +3,7 @@ kind: Kustomization
 namespace: securlab-control
 resources:
   - namespace.yaml
+  - rbac.yaml
   - configmap.yaml
   - services.yaml
   - deployments.yaml

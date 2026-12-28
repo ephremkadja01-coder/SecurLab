@@ -292,11 +292,10 @@ docker compose -f docker-compose.dev.yml up --build -d
 ```
 
 - Backend API: `http://localhost:8000/docs`
-- AI Microservice: interne au réseau Compose, probe `http://ai-assistant:8000/readyz`
+- AI Microservice: interne au réseau Compose, endpoint de santé `http://ai-assistant:8000/healthz`
 
-Le frontend n’est pas encore implémenté dans `apps/web`; le Compose de développement démarre les
-services API, IA, PostgreSQL, Redis et la migration Alembic. Configure `LLM_API_KEY` pour activer les
-indices IA.
+Le Compose de développement démarre les services frontend, API, IA, PostgreSQL et Redis. Le schéma
+de développement est créé au démarrage de l’API. Configure `LLM_API_KEY` pour activer les indices IA.
 
 The AI microservice contract, configuration, and security boundaries are documented in [apps/ai-assistant/README.md](apps/ai-assistant/README.md).
 It also provides `POST /v1/recommendations` for explainable, adaptive next-lab suggestions using the catalog and learner progress supplied by the authenticated backend.
