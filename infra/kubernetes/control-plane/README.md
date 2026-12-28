@@ -20,12 +20,14 @@ les domaines de `configmap.yaml` et `CORS_ORIGINS` pour ton environnement avant 
 Exécuter les migrations avant les Deployments :
 
 ```bash
-kubectl apply -f namespace.yaml
-kubectl apply -f configmap.yaml
+kubectl apply -f infra/kubernetes/control-plane/namespace.yaml
+kubectl apply -f infra/kubernetes/control-plane/rbac.yaml
+kubectl apply -k infra/kubernetes/labs
 # Créer securlab-runtime avec votre gestionnaire de secrets.
-kubectl apply -f migration-job.yaml
+kubectl apply -f infra/kubernetes/control-plane/configmap.yaml
+kubectl apply -f infra/kubernetes/control-plane/migration-job.yaml
 kubectl -n securlab-control wait --for=condition=complete job/securlab-api-migrate-v1 --timeout=180s
-kubectl apply -k .
+kubectl apply -k infra/kubernetes/control-plane
 ```
 
 Pour une nouvelle migration, publie d’abord l’image API correspondante, change le suffixe de nom du
@@ -33,11 +35,11 @@ Job dans `migration-job.yaml`, puis exécute le nouveau Job avant de mettre à j
 Les pods de l’API n’exécutent pas eux-mêmes `alembic upgrade`, ce qui évite les migrations concurrentes
 au démarrage des réplicas.
 
-L’API utilise le compte `securlab-api` pour créer les namespaces utilisateurs et les ressources de
-labs. Son ClusterRole agit sur les namespaces du cluster, car Kubernetes RBAC ne permet pas de
-restreindre ces ressources dynamiques par label. Déploie cette pile dans un cluster dédié à SecurLab,
-pas dans un cluster partagé avec des applications ou secrets d’autres projets. Le compte de service
-du microservice IA n’a aucun droit Kubernetes.
+L’API ne peut créer et supprimer que les Deployments, Services et Ingress du namespace `securlab-labs`.
+Elle ne peut ni créer de namespaces, ni modifier les NetworkPolicy. Ce namespace refuse par défaut
+les connexions entrantes et sortantes; seule l’entrée depuis ingress-nginx vers les pods de lab est
+autorisée. Le ResourceQuota de ce namespace fixe une limite globale, et l’API applique en plus les
+quotas par utilisateur. Le compte de service du microservice IA n’a aucun droit Kubernetes.
 
 Ces manifests couvrent les services control plane seulement : ils ne créent pas de cluster,
 d’Ingress Controller, de PostgreSQL, de Redis managé, ni de labs vulnérables.

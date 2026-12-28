@@ -62,11 +62,10 @@ class KubernetesOrchestrator(LabOrchestrator):
         if not lab.image:
             raise HTTPException(status_code=422, detail="Ce lab n'a pas d'image de conteneur configurée.")
         settings = get_settings()
-        namespace = f"user-{user_id.hex[:24]}"
+        namespace = settings.k8s_namespace
         name = f"lab-{instance_id.hex}"
         labels = {"app.kubernetes.io/name": "securlab-lab", "securlab.io/instance": instance_id.hex,
                   "securlab.io/user": user_id.hex}
-        await asyncio.to_thread(self._ensure_namespace, namespace, user_id.hex)
         try:
             await asyncio.to_thread(self._create_resources, namespace, name, labels, lab.image, flag, settings)
             deadline = time.monotonic() + 45
@@ -83,36 +82,9 @@ class KubernetesOrchestrator(LabOrchestrator):
         return StartedLab(access_url=f"https://{name}.{settings.lab_domain}")
 
     async def stop(self, instance_id: UUID, user_id: UUID, lab: Lab) -> None:
-        namespace = f"user-{user_id.hex[:24]}"
+        namespace = get_settings().k8s_namespace
         name = f"lab-{instance_id.hex}"
         await asyncio.to_thread(self._delete_resources, namespace, name)
-
-    def _ensure_namespace(self, namespace: str, user_label: str) -> None:
-        from kubernetes.client.exceptions import ApiException
-        try:
-            self.core.read_namespace(namespace)
-        except ApiException as exc:
-            if exc.status != 404:
-                raise
-            body = self.client.V1Namespace(metadata=self.client.V1ObjectMeta(
-                name=namespace, labels={"securlab.io/managed": "true", "securlab.io/user": user_label,
-                    "pod-security.kubernetes.io/enforce": "restricted",
-                    "pod-security.kubernetes.io/warn": "restricted",
-                    "pod-security.kubernetes.io/audit": "restricted"}))
-            try:
-                self.core.create_namespace(body)
-            except ApiException as create_exc:
-                if create_exc.status != 409:
-                    raise
-        quota = self.client.V1ResourceQuota(metadata=self.client.V1ObjectMeta(name="securlab-user-budget"),
-            spec=self.client.V1ResourceQuotaSpec(hard={"pods": "3", "services": "3", "requests.cpu": "1",
-                "requests.memory": "1Gi", "limits.cpu": "1500m", "limits.memory": "1536Mi",
-                "requests.ephemeral-storage": "1Gi", "limits.ephemeral-storage": "2Gi"}))
-        try:
-            self.core.create_namespaced_resource_quota(namespace, quota)
-        except ApiException as exc:
-            if exc.status != 409:
-                raise
 
     def _deployment_ready(self, namespace: str, name: str) -> bool:
         deployment = self.apps.read_namespaced_deployment(name, namespace)
@@ -144,12 +116,6 @@ class KubernetesOrchestrator(LabOrchestrator):
             template=c.V1PodTemplateSpec(metadata=c.V1ObjectMeta(labels=labels), spec=pod_spec)))
         service = c.V1Service(metadata=c.V1ObjectMeta(name=name, labels=labels), spec=c.V1ServiceSpec(
             type="ClusterIP", selector=labels, ports=[c.V1ServicePort(port=8080, target_port=8080)]))
-        policy = c.V1NetworkPolicy(metadata=c.V1ObjectMeta(name=name, labels=labels), spec=c.V1NetworkPolicySpec(
-            pod_selector=c.V1LabelSelector(match_labels=labels), policy_types=["Ingress", "Egress"],
-            ingress=[c.V1NetworkPolicyIngressRule(
-                _from=[c.V1NetworkPolicyPeer(namespace_selector=c.V1LabelSelector(match_labels={
-                    "kubernetes.io/metadata.name": settings.ingress_namespace}))],
-                ports=[c.V1NetworkPolicyPort(protocol="TCP", port=8080)])], egress=[]))
         host = f"{name}.{settings.lab_domain}"
         tls_secret = f"tls-{name}"
         ingress = c.V1Ingress(metadata=c.V1ObjectMeta(name=name, labels=labels, annotations={
@@ -160,14 +126,12 @@ class KubernetesOrchestrator(LabOrchestrator):
                     service=c.V1IngressServiceBackend(name=name, port=c.V1ServiceBackendPort(number=8080))))]))]))
         self.apps.create_namespaced_deployment(namespace, deployment)
         self.core.create_namespaced_service(namespace, service)
-        self.networking.create_namespaced_network_policy(namespace, policy)
         self.networking.create_namespaced_ingress(namespace, ingress)
 
     def _delete_resources(self, namespace: str, name: str) -> None:
         from kubernetes.client.exceptions import ApiException
         for delete in (
             lambda: self.networking.delete_namespaced_ingress(name, namespace),
-            lambda: self.networking.delete_namespaced_network_policy(name, namespace),
             lambda: self.core.delete_namespaced_service(name, namespace),
             lambda: self.apps.delete_namespaced_deployment(name, namespace),
         ):

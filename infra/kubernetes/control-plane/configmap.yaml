@@ -11,6 +11,7 @@ data:
   EMAIL_VERIFICATION_REQUIRED: "true"
   LAB_DOMAIN: labs.securlab.example
   LAB_ORCHESTRATOR: kubernetes
+  K8S_NAMESPACE: securlab-labs
   LAB_TLS_CLUSTER_ISSUER: letsencrypt-prod
   PUBLIC_API_URL: https://api.securlab.example
   LLM_TIMEOUT_SECONDS: "20"

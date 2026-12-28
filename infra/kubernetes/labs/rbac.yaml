@@ -1,0 +1,29 @@
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: securlab-api-lab-orchestrator
+  namespace: securlab-labs
+rules:
+  - apiGroups: [""]
+    resources: ["services"]
+    verbs: ["create", "delete"]
+  - apiGroups: ["apps"]
+    resources: ["deployments"]
+    verbs: ["get", "create", "delete"]
+  - apiGroups: ["networking.k8s.io"]
+    resources: ["ingresses"]
+    verbs: ["create", "delete"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: securlab-api-lab-orchestrator
+  namespace: securlab-labs
+subjects:
+  - kind: ServiceAccount
+    name: securlab-api
+    namespace: securlab-control
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: securlab-api-lab-orchestrator

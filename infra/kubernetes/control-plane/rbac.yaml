@@ -3,34 +3,3 @@ kind: ServiceAccount
 metadata:
   name: securlab-api
   namespace: securlab-control
----
-apiVersion: rbac.authorization.k8s.io/v1
-kind: ClusterRole
-metadata:
-  name: securlab-api-orchestrator
-rules:
-  - apiGroups: [""]
-    resources: ["namespaces"]
-    verbs: ["get", "create"]
-  - apiGroups: [""]
-    resources: ["services", "resourcequotas"]
-    verbs: ["create", "delete"]
-  - apiGroups: ["apps"]
-    resources: ["deployments"]
-    verbs: ["get", "create", "delete"]
-  - apiGroups: ["networking.k8s.io"]
-    resources: ["ingresses", "networkpolicies"]
-    verbs: ["create", "delete"]
----
-apiVersion: rbac.authorization.k8s.io/v1
-kind: ClusterRoleBinding
-metadata:
-  name: securlab-api-orchestrator
-subjects:
-  - kind: ServiceAccount
-    name: securlab-api
-    namespace: securlab-control
-roleRef:
-  apiGroup: rbac.authorization.k8s.io
-  kind: ClusterRole
-  name: securlab-api-orchestrator
