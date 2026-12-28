@@ -1,0 +1,7 @@
+{
+  "name": "Connexion de la boutique",
+  "description": "Contournez la connexion d’une petite boutique fictive en repérant une injection SQL.",
+  "category": "injection_sql",
+  "difficulty": "tres_facile",
+  "points": 100
+}

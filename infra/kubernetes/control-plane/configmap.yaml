@@ -1,0 +1,19 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: securlab-control-config
+  namespace: securlab-control
+data:
+  APP_ENV: production
+  AI_SERVICE_URL: http://securlab-ai:8000
+  LLM_MODEL: gpt-4o-mini
+  AI_FREE_DAILY_QUOTA: "20"
+  EMAIL_VERIFICATION_REQUIRED: "true"
+  LAB_DOMAIN: labs.securlab.example
+  LAB_ORCHESTRATOR: kubernetes
+  K8S_NAMESPACE: securlab-labs
+  LAB_TLS_CLUSTER_ISSUER: letsencrypt-prod
+  PUBLIC_API_URL: https://api.securlab.example
+  LLM_TIMEOUT_SECONDS: "20"
+  SMTP_PORT: "587"
+  CORS_ORIGINS: '["https://securlab.example"]'

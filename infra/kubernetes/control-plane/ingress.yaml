@@ -1,0 +1,21 @@
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: securlab-api
+  namespace: securlab-control
+spec:
+  ingressClassName: nginx
+  tls:
+    - hosts: [api.securlab.example]
+      secretName: securlab-api-tls
+  rules:
+    - host: api.securlab.example
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: securlab-api
+                port:
+                  number: 8000

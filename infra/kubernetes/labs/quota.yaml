@@ -1,0 +1,15 @@
+apiVersion: v1
+kind: ResourceQuota
+metadata:
+  name: securlab-lab-budget
+  namespace: securlab-labs
+spec:
+  hard:
+    pods: "100"
+    services: "100"
+    requests.cpu: "10"
+    requests.memory: 20Gi
+    limits.cpu: "20"
+    limits.memory: 40Gi
+    requests.ephemeral-storage: 20Gi
+    limits.ephemeral-storage: 40Gi
