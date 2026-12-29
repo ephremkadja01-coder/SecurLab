@@ -33,14 +33,32 @@ const leaderboard: LeaderboardEntry[] = [
   { rank: 5, username: "KivuRoot", country: "RDC", points: 1190, solvedLabs: 9 },
 ];
 
+const leaderboardByPeriod: Record<LeaderboardPeriod, LeaderboardEntry[]> = {
+  week: [
+    { rank: 1, username: "NayaSec", country: "Sénégal", points: 320, solvedLabs: 3 },
+    { rank: 2, username: "ByteKora", country: "Côte d’Ivoire", points: 290, solvedLabs: 3 },
+    { rank: 3, username: "MboaFox", country: "Cameroun", points: 250, solvedLabs: 2 },
+    { rank: 4, username: "AwaCodes", country: "Sénégal", points: 220, solvedLabs: 2 },
+    { rank: 5, username: "KivuRoot", country: "RDC", points: 190, solvedLabs: 1 },
+  ],
+  month: [
+    { rank: 1, username: "NayaSec", country: "Sénégal", points: 950, solvedLabs: 8 },
+    { rank: 2, username: "ByteKora", country: "Côte d’Ivoire", points: 820, solvedLabs: 7 },
+    { rank: 3, username: "MboaFox", country: "Cameroun", points: 740, solvedLabs: 6 },
+    { rank: 4, username: "AwaCodes", country: "Sénégal", points: 690, solvedLabs: 5 },
+    { rank: 5, username: "KivuRoot", country: "RDC", points: 610, solvedLabs: 4 },
+  ],
+  global: leaderboard,
+};
+
 const profile: UserProfile = {
   username: "SidickDev", email: "sidick@example.test", avatarUrl: undefined,
   country: "Côte d’Ivoire", bio: "J’apprends la sécurité web en construisant et en pratiquant.",
   githubUrl: "https://github.com/", linkedInUrl: "https://www.linkedin.com/",
   level: 3, points: 420, badges: ["Premier pas", "Curieux du web", "3 jours de pratique"],
   history: [
-    { labId: "sqli-1", labTitle: "Connexion de la boutique", solvedAt: "2026-12-18", durationMinutes: 19, hintsUsed: 1, points: 90 },
-    { labId: "http-1", labTitle: "Première requête", solvedAt: "2026-12-12", durationMinutes: 12, hintsUsed: 0, points: 100 },
+    { labId: "sqli-1", labTitle: "Connexion de la boutique", solvedAt: "2025-12-18", durationMinutes: 19, hintsUsed: 1, points: 90 },
+    { labId: "http-1", labTitle: "Première requête", solvedAt: "2025-12-12", durationMinutes: 12, hintsUsed: 0, points: 100 },
   ],
 };
 
@@ -63,11 +81,10 @@ export async function getLab(slug: string): Promise<LabDetail | undefined> {
   return labs.find((lab) => lab.id === slug);
 }
 
-export async function getLeaderboard(options: { period?: LeaderboardPeriod; country?: string } = {}) {
-  const multiplier = options.period === "global" ? 1 : options.period === "month" ? 0.62 : 0.28;
-  return leaderboard
+export async function getLeaderboard(options: { country?: string; period?: LeaderboardPeriod } = {}) {
+  return (leaderboardByPeriod[options.period ?? "global"] ?? leaderboard)
     .filter((entry) => !options.country || entry.country === options.country)
-    .map((entry, index) => ({ ...entry, rank: index + 1, points: Math.round(entry.points * multiplier) }));
+    .map((entry, index) => ({ ...entry, rank: index + 1 }));
 }
 
 export async function getDashboardOverview(): Promise<DashboardOverview> {

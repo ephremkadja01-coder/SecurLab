@@ -1,11 +1,50 @@
 import Link from "next/link";
-import { getDashboardOverview } from "@/lib/api/home";
-import { difficulties, labCategories } from "@/lib/i18n/fr";
 import { EmptyState } from "@/components/data-state";
+import { LabTiles } from "@/components/lab-tiles";
+import { ProgressChart } from "@/components/score-visuals";
+import { HomeReturnLink } from "@/components/home-return-link";
+import { getDashboardOverview, getLabs } from "@/lib/api/home";
 
-export const metadata = { title: "Tableau de bord — SecurLab" };
+export const metadata = { title: "Mon espace" };
 
 export default async function DashboardPage() {
-  const data = await getDashboardOverview();
-  return <main className="dashboard-page"><div className="shell"><div className="dashboard-heading"><div><p className="eyebrow">Ton espace de pratique</p><h1>Bonjour, {data.profile.username}.</h1><p>Voici où tu en es cette semaine.</p></div><Link className="button button-primary" href="/labs">Trouver un lab <span aria-hidden="true">↗</span></Link></div><div className="dashboard-stats"><article><span>Points gagnés</span><strong>{data.profile.points}</strong><small>niveau {data.profile.level}</small></article><article><span>Labs terminés</span><strong>{data.profile.history.length}</strong><small>continue sur ta lancée</small></article><article><span>Progression hebdo</span><strong>{data.weeklyProgress}%</strong><div className="progress-track"><i style={{ width: `${data.weeklyProgress}%` }} /></div></article></div><section className="dashboard-section"><div className="dashboard-section-heading"><div><p className="eyebrow">À découvrir</p><h2>Tes labs accessibles</h2></div></div><div className="dashboard-labs">{data.activeLabs.length === 0 ? <EmptyState title="Aucun lab en cours" detail="Choisis un défi dans le catalogue pour commencer." /> : data.activeLabs.map((lab) => <Link className="dashboard-lab" href={`/labs/${lab.id}`} key={lab.id}><span className="dash-lab-icon" aria-hidden="true">⌁</span><span><small>{labCategories.find((item) => item.value === lab.category)?.label} · {difficulties.find((item) => item.value === lab.difficulty)?.label}</small><strong>{lab.title}</strong></span><b>{lab.points} pts</b></Link>)}</div></section><section className="dashboard-section"><div className="dashboard-section-heading"><div><p className="eyebrow">Recommandés pour toi</p><h2>Continue à explorer</h2></div><Link href="/labs">Tout le catalogue ↗</Link></div><div className="dashboard-labs">{data.recommendedLabs.length === 0 ? <p className="dashboard-empty">Aucune recommandation pour l’instant.</p> : data.recommendedLabs.map((lab) => <Link className="dashboard-lab" href={`/labs/${lab.id}`} key={lab.id}><span className="dash-lab-icon" aria-hidden="true">⌁</span><span><small>{labCategories.find((item) => item.value === lab.category)?.label} · {difficulties.find((item) => item.value === lab.difficulty)?.label}</small><strong>{lab.title}</strong></span><b>{lab.points} pts</b></Link>)}</div></section><section className="dashboard-bottom"><div className="dashboard-panel"><p className="eyebrow">Ton profil</p><h2>Montre ton parcours.</h2><p>Ajoute ton pays, une courte bio et tes liens professionnels.</p><Link className="text-link" href="/profil">Voir mon profil ↗</Link></div><div className="dashboard-panel"><p className="eyebrow">Tes badges</p><h2>{data.profile.badges.length} badges obtenus</h2><div className="badge-row">{data.profile.badges.map((badge) => <span key={badge}>✦ {badge}</span>)}</div></div></section></div></main>;
+  const [data, labs] = await Promise.all([getDashboardOverview(), getLabs()]);
+  const profile = data.profile;
+  const recommendedLabs = labs.filter((lab) => data.recommendedLabs.some((recommended) => recommended.id === lab.id));
+
+  return (
+    <main id="main-content" className="dashboard-page">
+      <div className="shell">
+        <HomeReturnLink />
+        <div className="dashboard-heading">
+          <div><p className="eyebrow">Poste de contrôle / compte personnel</p><h1>Bonjour, {profile.username}.</h1><p>Voici les traces laissées par ton parcours de pratique.</p></div>
+          <Link className="button button-primary" href="/labs">Choisir un lab </Link>
+        </div>
+        <div className="dashboard-stats">
+          <article><span>Points cumulés</span><strong>{profile.points.toLocaleString("fr-FR")}</strong><small>Niveau {profile.level}</small></article>
+          <article><span>Labs terminés</span><strong>{profile.history.length}</strong><small>Résolutions enregistrées</small></article>
+          <article><span>Parcours hebdomadaire</span><strong>{data.weeklyProgress}%</strong><div className="progress-track" aria-label={`${data.weeklyProgress}% de progression hebdomadaire`}><i style={{ width: `${data.weeklyProgress}%` }} /></div></article>
+        </div>
+        <div className="dashboard-main-grid">
+          <section className="chart-card" aria-labelledby="dashboard-chart-title">
+            <div className="chart-card-header"><div><p className="eyebrow">Activité enregistrée</p><h2 id="dashboard-chart-title">Points issus des résolutions</h2><p>Somme des points dans l’historique disponible.</p></div><span className="chart-total">{profile.history.reduce((sum, item) => sum + item.points, 0).toLocaleString("fr-FR")} <small>pts</small></span></div>
+            <ProgressChart history={profile.history} />
+          </section>
+        </div>
+        <section className="dashboard-section dashboard-lab-directory" aria-labelledby="active-labs-title">
+          <div className="dashboard-section-heading"><div><p className="eyebrow">À reprendre</p><h2 id="active-labs-title">Rubriques de lab</h2></div></div>
+          {labs.length === 0 ? <EmptyState title="Aucun lab au catalogue" detail="Les rubriques apparaîtront ici dès qu’un lab sera ajouté." /> : <LabTiles labs={labs} />}
+        </section>
+        <section className="dashboard-section dashboard-lab-directory" aria-labelledby="recommended-labs-title">
+          <div className="dashboard-section-heading"><div><p className="eyebrow">Pour continuer</p><h2 id="recommended-labs-title">Labs recommandés</h2></div></div>
+          {recommendedLabs.length === 0 ? <EmptyState title="Aucune recommandation pour le moment" detail="De nouveaux labs seront proposés ici au fil de ta progression." /> : <LabTiles labs={recommendedLabs} />}
+        </section>
+        <section className="dashboard-bottom">
+          <div className="dashboard-panel"><p className="eyebrow">Identité publique</p><h2>Ton profil de pratique</h2><p>Consulte les informations visibles par les autres membres.</p><Link className="text-link" href="/profil">Ouvrir mon profil </Link></div>
+          <div className="dashboard-panel"><p className="eyebrow">Repères acquis</p><h2>{profile.badges.length} badges obtenus</h2><div className="badge-row">{profile.badges.map((badge, index) => <span key={badge}><b>{String(index + 1).padStart(2, "0")}</b> {badge}</span>)}</div></div>
+        </section>
+        <p className="directory-footnote">Les valeurs visibles sont des données de démonstration et ne reflètent pas encore un compte connecté.</p>
+      </div>
+    </main>
+  );
 }
