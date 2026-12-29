@@ -1,7 +1,6 @@
-import Link from "next/link";
 import { EmptyState } from "@/components/data-state";
 import { ProgressChart } from "@/components/score-visuals";
-import { HomeReturnLink } from "@/components/home-return-link";
+import { PageFooterActions } from "@/components/page-footer-actions";
 import { getProfile } from "@/lib/api/home";
 
 export const metadata = { title: "Mon profil" };
@@ -13,8 +12,6 @@ export default async function ProfilePage() {
   return (
     <main id="main-content" className="dashboard-page profile-page">
       <div className="shell">
-        <HomeReturnLink />
-        <Link className="detail-back" href="/dashboard">Retour au tableau de bord</Link>
         <section className="profile-card">
           <div className="profile-avatar" aria-hidden="true">{profile.username.slice(0, 1)}</div>
           <div className="profile-main"><p className="eyebrow">Profil public / démonstration</p><h1>{profile.username}</h1><p>{profile.bio}</p><div className="profile-links"><span>{profile.country}</span>{profile.githubUrl && <a href={profile.githubUrl} target="_blank" rel="noreferrer">GitHub </a>}{profile.linkedInUrl && <a href={profile.linkedInUrl} target="_blank" rel="noreferrer">LinkedIn </a>}</div></div>
@@ -32,6 +29,7 @@ export default async function ProfilePage() {
           {profile.history.length === 0 ? <EmptyState title="Aucun lab terminé" detail="Les résolutions apparaîtront ici après validation." /> : <div className="history-list">{[...profile.history].sort((a, b) => b.solvedAt.localeCompare(a.solvedAt)).map((item, index) => <article className="history-row" key={item.labId}><span className="history-index">{String(index + 1).padStart(2, "0")}</span><div><strong>{item.labTitle}</strong><small>{new Date(`${item.solvedAt}T12:00:00`).toLocaleDateString("fr-FR")} · {item.durationMinutes} min · {item.hintsUsed} indice(s)</small></div><b>{item.points} pts</b></article>)}</div>}
         </section>
         <p className="directory-footnote">Les informations de ce profil sont des exemples. La modification du profil sera reliée au backend.</p>
+        <PageFooterActions showDashboard />
       </div>
     </main>
   );

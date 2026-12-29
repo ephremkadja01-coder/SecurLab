@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { EmptyState } from "@/components/data-state";
 import { LabTiles } from "@/components/lab-tiles";
-import { HomeReturnLink } from "@/components/home-return-link";
+import { PageFooterActions } from "@/components/page-footer-actions";
 import { getLabs } from "@/lib/api/home";
 import { availabilityLabels, difficulties, labCategories } from "@/lib/i18n/fr";
 import type { LabAvailability, LabCategory, Difficulty } from "@securlab/types";
@@ -29,7 +29,6 @@ export default async function LabsPage({ searchParams }: { searchParams: Promise
   return (
     <main id="main-content" className="content-page">
       <div className="shell">
-        <HomeReturnLink />
         <h1>Apprends à repérer les <span>failles web.</span></h1>
         <p className="content-lede">Choisis un laboratoire, observe son comportement et découvre les protections adaptées.</p>
         <form className="catalog-filters" action="/labs" method="get">
@@ -45,6 +44,7 @@ export default async function LabsPage({ searchParams }: { searchParams: Promise
         ) : (
           <LabTiles labs={items} />
         )}
+        <PageFooterActions />
       </div>
     </main>
   );

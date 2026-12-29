@@ -2,7 +2,7 @@ import Link from "next/link";
 import { EmptyState } from "@/components/data-state";
 import { LabTiles } from "@/components/lab-tiles";
 import { ProgressChart } from "@/components/score-visuals";
-import { HomeReturnLink } from "@/components/home-return-link";
+import { PageFooterActions } from "@/components/page-footer-actions";
 import { getDashboardOverview, getLabs } from "@/lib/api/home";
 
 export const metadata = { title: "Mon espace" };
@@ -15,7 +15,6 @@ export default async function DashboardPage() {
   return (
     <main id="main-content" className="dashboard-page">
       <div className="shell">
-        <HomeReturnLink />
         <div className="dashboard-heading">
           <div><p className="eyebrow">Poste de contrôle / compte personnel</p><h1>Bonjour, {profile.username}.</h1><p>Voici les traces laissées par ton parcours de pratique.</p></div>
           <Link className="button button-primary" href="/labs">Choisir un lab </Link>
@@ -44,6 +43,7 @@ export default async function DashboardPage() {
           <div className="dashboard-panel"><p className="eyebrow">Repères acquis</p><h2>{profile.badges.length} badges obtenus</h2><div className="badge-row">{profile.badges.map((badge, index) => <span key={badge}><b>{String(index + 1).padStart(2, "0")}</b> {badge}</span>)}</div></div>
         </section>
         <p className="directory-footnote">Les valeurs visibles sont des données de démonstration et ne reflètent pas encore un compte connecté.</p>
+        <PageFooterActions />
       </div>
     </main>
   );

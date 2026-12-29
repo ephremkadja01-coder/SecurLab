@@ -1,7 +1,6 @@
-import Link from "next/link";
 import { notFound } from "next/navigation";
 import { LabWorkbench } from "@/components/lab-workbench";
-import { HomeReturnLink } from "@/components/home-return-link";
+import { PageFooterActions } from "@/components/page-footer-actions";
 import { getLab, getLabs } from "@/lib/api/home";
 import { difficulties, labCategories } from "@/lib/i18n/fr";
 
@@ -26,8 +25,6 @@ export default async function LabDetailPage({ params }: { params: Promise<{ slug
   return (
     <main id="main-content" className="detail-page">
       <div className="shell">
-        <HomeReturnLink />
-        <Link className="detail-back" href="/labs">Retour au catalogue</Link>
         <header className="detail-heading">
           <div><p className="eyebrow">Dossier / {category} · {difficulty}</p><h1>{lab.title}</h1><p>{lab.scenario}</p></div>
           <div className="detail-facts"><span>{lab.points} pts</span><span>{lab.durationMinutes} min</span><span>{lab.solves} résolutions</span></div>
@@ -40,6 +37,7 @@ export default async function LabDetailPage({ params }: { params: Promise<{ slug
           </div>
           <aside className="detail-aside"><LabWorkbench slug={lab.id} availability={lab.status} /></aside>
         </div>
+        <PageFooterActions showCatalog />
       </div>
     </main>
   );

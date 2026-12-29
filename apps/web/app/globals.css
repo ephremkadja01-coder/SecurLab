@@ -304,11 +304,6 @@ select { padding-right: 30px; }
 .history-row strong { font-size: 11px; font-weight: 550; }
 .history-row small { color: var(--quiet); font-size: 9px; }
 .history-row b { color: var(--amber); font: 10px var(--mono); white-space: nowrap; }
-.detail-back { display: inline-flex; margin-bottom: 17px; color: var(--muted); font-size: 11px; }
-.detail-back:hover { color: var(--amber); }
-.home-return-link { display: inline-flex; margin-bottom: 17px; color: var(--muted); font-size: 12px; }
-.home-return-link:hover { color: var(--amber); }
-
 .detail-page { min-height: 75vh; padding: 38px 0 76px; }
 .detail-heading { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: end; gap: 24px; padding: 25px 0 22px; border-top: 1px solid var(--line-soft); border-bottom: 1px solid var(--line-soft); }
 .detail-heading h1 { margin: 0; font-size: clamp(33px, 4vw, 48px); font-weight: 560; letter-spacing: -.06em; }
@@ -841,6 +836,10 @@ input, select, textarea { border-color: var(--line); border-radius: 8px; backgro
 .lab-tile-1 .lab-tile-chart-heading strong { color: #087d84; }
 .lab-tile-link { flex: 0 0 auto; min-height: 39px; min-width: 91px; margin-top: auto; padding: 9px 15px; font-size: 13px; }
 
+.page-footer-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 9px; margin-top: 42px; padding-top: 18px; border-top: 1px solid var(--line-soft); }
+.button-footer-return { min-height: 32px; padding-inline: 13px; border: 1px solid var(--line); border-radius: 999px; color: var(--muted); background: transparent; font-size: 10px; font-weight: 600; --button-fill: var(--surface-raised); }
+.button-footer-return:hover { border-color: var(--amber); color: var(--ink); }
+
 @media (max-width: 860px) {
   .lab-tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .lab-tile { min-height: 370px; }
@@ -855,6 +854,7 @@ input, select, textarea { border-color: var(--line); border-radius: 8px; backgro
 }
 @media (max-width: 560px) {
   .laptop-hud { display: none; }
+  .page-footer-actions { justify-content: flex-start; gap: 7px; margin-top: 32px; }
   .lab-tiles { grid-template-columns: 1fr; gap: 14px; }
   .lab-tile { min-height: 355px; grid-column: auto; padding: 23px 21px 19px; }
   .lab-tile-copy { min-height: 138px; }

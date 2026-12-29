@@ -1,5 +1,5 @@
 import { LabTiles } from "@/components/lab-tiles";
-import { HomeReturnLink } from "@/components/home-return-link";
+import { PageFooterActions } from "@/components/page-footer-actions";
 import { getLabs } from "@/lib/api/home";
 
 export const metadata = { title: "Parcours" };
@@ -9,7 +9,6 @@ export default async function ParcoursPage() {
   return (
     <main id="main-content" className="content-page">
       <div className="shell">
-        <HomeReturnLink />
         <h1>Apprendre à défendre, <span>par la pratique.</span></h1>
         <p className="content-lede">Le parcours t’aide à observer le comportement d’une application, à comprendre une faiblesse et à appliquer un geste défensif.</p>
         <section className="method-section content-method" aria-label="Méthode de pratique">
@@ -24,6 +23,7 @@ export default async function ParcoursPage() {
         </section>
         <h2 className="content-subheading">Choisis ton terrain d’entraînement</h2>
         <LabTiles labs={labs} />
+        <PageFooterActions />
       </div>
     </main>
   );

@@ -1,6 +1,6 @@
 import { EmptyState } from "@/components/data-state";
 import { LeaderboardLine, ScoreBars } from "@/components/score-visuals";
-import { HomeReturnLink } from "@/components/home-return-link";
+import { PageFooterActions } from "@/components/page-footer-actions";
 import { countries, getLeaderboard } from "@/lib/api/home";
 import type { LeaderboardPeriod } from "@securlab/types";
 
@@ -20,7 +20,6 @@ export default async function LeaderboardPage({ searchParams }: { searchParams: 
   return (
     <main id="main-content" className="content-page leaderboard-page">
       <div className="shell">
-        <HomeReturnLink />
         <h1>Les scores suivent <span>la pratique.</span></h1>
         <p className="content-lede">Compare les points et les résolutions enregistrés par les membres.</p>
         <form className="ranking-filters" method="get" action="/classement">
@@ -50,6 +49,7 @@ export default async function LeaderboardPage({ searchParams }: { searchParams: 
           </>
         )}
         <p className="directory-footnote">Les scores visibles sont les données d’exemple actuellement fournies par l’application.</p>
+        <PageFooterActions />
       </div>
     </main>
   );
