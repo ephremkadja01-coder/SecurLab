@@ -45,7 +45,7 @@ export function HeroScene({ labs, leaderboard }: { labs: LabDetail[]; leaderboar
       gsap.fromTo(".laptop-screen", { rotationX: -14 }, { rotationX: 0, duration: 0.9, ease: "power3.out", delay: 0.1, immediateRender: false });
       gsap.to(device, { y: -5, duration: 3.6, repeat: -1, yoyo: true, ease: "sine.inOut" });
       gsap.to(device, {
-        x: () => window.matchMedia("(max-width: 640px)").matches ? 0 : -Math.min(110, stage.clientWidth * 0.11),
+        x: () => window.matchMedia("(max-width: 640px)").matches ? 0 : Math.min(110, stage.clientWidth * 0.11),
         ease: "none",
         scrollTrigger: {
           trigger: stage,
