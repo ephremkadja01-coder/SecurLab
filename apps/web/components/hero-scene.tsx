@@ -2,6 +2,7 @@
 
 import { useLayoutEffect, useRef } from "react";
 import { gsap } from "gsap";
+import { ScrollTrigger } from "gsap/ScrollTrigger";
 import type { LabDetail, LeaderboardEntry } from "@securlab/types";
 
 function makePath(values: number[], top: number, span: number) {
@@ -33,6 +34,7 @@ export function HeroScene({ labs, leaderboard }: { labs: LabDetail[]; leaderboar
     const stage = stageRef.current;
     const device = stage?.querySelector<HTMLElement>(".laptop-device");
     if (!stage || !device || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    gsap.registerPlugin(ScrollTrigger);
 
     const context = gsap.context(() => {
       const tracePaths = gsap.utils.toArray<SVGPathElement>(".chart-trace");
@@ -42,6 +44,17 @@ export function HeroScene({ labs, leaderboard }: { labs: LabDetail[]; leaderboar
 
       gsap.fromTo(".laptop-screen", { rotationX: -14 }, { rotationX: 0, duration: 0.9, ease: "power3.out", delay: 0.1, immediateRender: false });
       gsap.to(device, { y: -5, duration: 3.6, repeat: -1, yoyo: true, ease: "sine.inOut" });
+      gsap.to(device, {
+        x: () => window.matchMedia("(max-width: 640px)").matches ? 0 : -Math.min(110, stage.clientWidth * 0.11),
+        ease: "none",
+        scrollTrigger: {
+          trigger: stage,
+          start: "top 85%",
+          end: "bottom 15%",
+          scrub: 0.7,
+          invalidateOnRefresh: true,
+        },
+      });
       gsap.fromTo(".chart-bar", { scaleY: 0.82 }, { scaleY: 1, duration: 0.75, stagger: 0.07, ease: "back.out(1.2)", delay: 0.35 });
       gsap.fromTo(".donut-segment", { opacity: 0.72 }, { opacity: 1, duration: 0.65, stagger: 0.12, ease: "power2.out", delay: 0.35 });
       gsap.fromTo(".terminal-line", { y: 3, opacity: 0.7 }, { y: 0, opacity: 1, duration: 0.5, stagger: 0.12, ease: "power2.out", delay: 0.3 });
